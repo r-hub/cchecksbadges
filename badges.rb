@@ -52,19 +52,30 @@ def make_svgs
       pkgs << line.chomp.gsub(/"/, '')
     end
   end
-  
+
   $paths.map { |e| mkdir_if(e) }
-  
-  pkgs.map { |pkg|
+
+  missing = []
+  pkgs.each { |pkg|
+    unless File.exist?("jsons/%s.json" % pkg)
+      missing << pkg
+      next
+    end
+
     svg = badge_create_type(pkg, 'summary')
     File.open("svgs/badges/summary/" + pkg + ".svg", 'w') { |f| f.puts svg }
-    
+
     svg = badge_create_type(pkg, 'worst')
     File.open("svgs/badges/worst/" + pkg + ".svg", 'w') { |f| f.puts svg }
 
-    $paths.map { |path| 
+    $paths.map { |path|
       svg = badge_create_flavor(pkg, path)
-      File.open("svgs/badges/flavor/%s/" % path + pkg + ".svg", 'w') { |f| f.puts svg }  
+      File.open("svgs/badges/flavor/%s/" % path + pkg + ".svg", 'w') { |f| f.puts svg }
     }
   }
+
+  unless missing.empty?
+    puts "skipped %d package(s) with no jsons/<pkg>.json (check page not fetched): %s" %
+      [missing.length, missing.first(20).join(", ")]
+  end
 end

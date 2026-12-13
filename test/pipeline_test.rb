@@ -141,6 +141,26 @@ class PipelineTest < Minitest::Test
     end
   end
 
+  def test_make_svgs_skips_packages_without_json
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        FileUtils.mkdir_p %w[jsons svgs/badges/summary svgs/badges/worst svgs/badges/flavor]
+        write_to_disk(@body.merge('package' => 'demo'))
+        File.write('names.txt', "\"mcmodule\"\n\"demo\"\n\"other\"\n")
+
+        stdout, = capture_io { make_svgs }
+
+        assert_equal $paths.length + 2, Dir['svgs/badges/**/*.svg'].length
+        assert_badge File.read('svgs/badges/summary/demo.svg'), 'Not OK', '#e05d44'
+        %w[mcmodule other].each do |pkg|
+          assert_empty Dir["svgs/badges/**/#{pkg}.svg"]
+        end
+        assert_includes stdout, 'skipped 2 package(s)'
+        assert_includes stdout, 'mcmodule, other'
+      end
+    end
+  end
+
   def test_httpx_converter_requires_arguments
     _stdout, stderr, status = Open3.capture3(RbConfig.ruby, File.join(ROOT, 'httpx_to_html.rb'))
     refute status.success?
